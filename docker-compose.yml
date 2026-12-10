@@ -1,0 +1,32 @@
+x-housing: &housing
+  image: house-price-api:local
+  build: .
+
+services:
+  api:
+    <<: *housing
+    ports:
+      - "127.0.0.1:8000:8000"
+    environment:
+      MODEL_PATH: /code/models/model.joblib
+      DB_PATH: /code/data/predictions.db
+      LOG_LEVEL: ${LOG_LEVEL:-INFO}
+    volumes:
+      - models:/code/models:ro
+      - data:/code/data
+
+  trainer:
+    <<: *housing
+    profiles: [train]
+    command: ["python", "-m", "ml.train"]
+    healthcheck:
+      disable: true
+    environment:
+      SCIKIT_LEARN_DATA: /code/data/sklearn
+    volumes:
+      - models:/code/models
+      - data:/code/data
+
+volumes:
+  models:
+  data:
