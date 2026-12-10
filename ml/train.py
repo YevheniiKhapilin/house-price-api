@@ -69,8 +69,8 @@ def train(
         joblib.dump(candidates[winner], pipeline_path, compress=3)
         fingerprint = hashlib.sha256(pipeline_path.read_bytes()).hexdigest()[:12]
         version = f"{winner}-{fingerprint}"
-        correlations = x_train.corrwith(y_train).dropna().sort_values(
-            key=np.abs, ascending=False
+        correlations = (
+            x_train.corrwith(y_train).dropna().sort_values(key=np.abs, ascending=False)
         )
         feature_summary = x_train.describe().loc[["min", "50%", "max"]].round(4)
         metrics = {

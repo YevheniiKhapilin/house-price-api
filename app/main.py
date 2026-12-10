@@ -19,11 +19,11 @@ from app.schemas import Health, HousingFeatures, Prediction, Stats
 logger = logging.getLogger("housing.api")
 
 
-def create_app(
-    model_path: Path | None = None, db_path: Path | None = None
-) -> FastAPI:
+def create_app(model_path: Path | None = None, db_path: Path | None = None) -> FastAPI:
     artifact = model_path or Path(os.getenv("MODEL_PATH", "models/model.joblib"))
-    store = PredictionStore(db_path or Path(os.getenv("DB_PATH", "data/predictions.db")))
+    store = PredictionStore(
+        db_path or Path(os.getenv("DB_PATH", "data/predictions.db"))
+    )
 
     @asynccontextmanager
     async def lifespan(app: FastAPI) -> AsyncIterator[None]:
