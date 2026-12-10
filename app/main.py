@@ -1,6 +1,7 @@
 import logging
 import os
 import sqlite3
+from collections.abc import Awaitable, Callable
 from contextlib import asynccontextmanager
 from pathlib import Path
 from time import perf_counter
@@ -22,9 +23,7 @@ def create_app(
     model_path: Path | None = None, db_path: Path | None = None
 ) -> FastAPI:
     artifact = model_path or Path(os.getenv("MODEL_PATH", "models/model.joblib"))
-    store = PredictionStore(
-        db_path or Path(os.getenv("DB_PATH", "data/predictions.db"))
-    )
+    store = PredictionStore(db_path or Path(os.getenv("DB_PATH", "data/predictions.db")))
 
     @asynccontextmanager
     async def lifespan(app: FastAPI) -> AsyncIterator[None]:
@@ -39,10 +38,14 @@ def create_app(
         logger.info("model_loaded", extra={"fields": {"model_version": model.version}})
         yield
 
-    app = FastAPI(title="California Housing Price API", version="1.0.0", lifespan=lifespan)
+    app = FastAPI(
+        title="California Housing Price API", version="1.0.0", lifespan=lifespan
+    )
 
     @app.middleware("http")
-    async def log_request(request: Request, call_next) -> Response:
+    async def log_request(
+        request: Request, call_next: Callable[[Request], Awaitable[Response]]
+    ) -> Response:
         started = perf_counter()
         fields = {"method": request.method, "path": request.url.path}
         try:
@@ -51,7 +54,8 @@ def create_app(
             logger.exception("request_failed", extra={"fields": fields})
             raise
         fields.update(
-            status=response.status_code, latency_ms=round((perf_counter() - started) * 1000, 3)
+            status=response.status_code,
+            latency_ms=round((perf_counter() - started) * 1000, 3),
         )
         logger.info("request", extra={"fields": fields})
         return response

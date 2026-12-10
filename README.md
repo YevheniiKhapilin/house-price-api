@@ -22,7 +22,14 @@ The [California Housing dataset](https://scikit-learn.org/stable/datasets/real_w
 
 An 80/20 split with seed 42 sets aside 4,128 rows for the final evaluation. On the training split, five-fold cross-validation compares linear regression with gradient boosting. Both use a scikit-learn pipeline with a fold-local `StandardScaler`. Out-of-fold RMSE selects the model. The selected model and linear baseline are evaluated on the held-out rows. MAE and RMSE are in US dollars. R² is unitless.
 
-The trainer writes `models/metrics.json` with cross-validation scores, holdout scores, model version, missing-value counts, feature ranges, medians, and target correlations. Income tends to track the target, while occupancy and room averages have long upper tails. The random split measures performance on similar census records. Spatial generalization and present-day valuations need separate evaluation.
+| Model | CV RMSE | Holdout MAE | Holdout RMSE | Holdout R² |
+| --- | ---: | ---: | ---: | ---: |
+| Linear regression | $71,915.43 | $53,221.17 | $74,427.68 | 0.57727 |
+| Gradient boosting | $51,685.13 | $35,744.37 | $52,436.26 | 0.79018 |
+
+The training split had no missing feature values. Median income had the strongest Pearson correlation with the target (0.69). Average occupancy had a median of 2.82 and a maximum of 1,243.33. Average rooms had a median of 5.24 and a maximum of 141.91.
+
+The trainer writes `models/metrics.json` with the full scores, model version, and training profile. The random split measures performance on similar census records. Spatial generalization and present-day valuations need separate evaluation.
 
 ## API
 

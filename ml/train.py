@@ -67,10 +67,12 @@ def train(
         temp_dir = Path(temporary)
         pipeline_path = temp_dir / "pipeline.joblib"
         joblib.dump(candidates[winner], pipeline_path, compress=3)
-        version = f"{winner}-{hashlib.sha256(pipeline_path.read_bytes()).hexdigest()[:12]}"
+        fingerprint = hashlib.sha256(pipeline_path.read_bytes()).hexdigest()[:12]
+        version = f"{winner}-{fingerprint}"
         correlations = x_train.corrwith(y_train).dropna().sort_values(
             key=np.abs, ascending=False
         )
+        feature_summary = x_train.describe().loc[["min", "50%", "max"]].round(4)
         metrics = {
             "dataset": source,
             "model_version": version,
@@ -84,9 +86,7 @@ def train(
             "training_profile": {
                 "missing_values": int(x_train.isna().sum().sum()),
                 "target_correlation": correlations.round(4).to_dict(),
-                "feature_summary": x_train.describe().loc[
-                    ["min", "50%", "max"]
-                ].round(4).to_dict(),
+                "feature_summary": feature_summary.to_dict(),
             },
         }
         artifact_path = temp_dir / "model.joblib"

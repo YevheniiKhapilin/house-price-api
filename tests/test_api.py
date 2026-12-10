@@ -37,7 +37,10 @@ async def test_predict_and_track_concurrent_requests(
     assert health.json()["status"] == "ok"
 
     responses = await asyncio.gather(
-        *(client.post("/predict", json={**features, "median_income": value}) for value in (4, 6, 8))
+        *(
+            client.post("/predict", json={**features, "median_income": value})
+            for value in (4, 6, 8)
+        )
     )
     assert all(response.status_code == 200 for response in responses)
     predictions = [response.json() for response in responses]
@@ -57,7 +60,9 @@ async def test_predict_and_track_concurrent_requests(
     assert all(row["latency_ms"] >= 0 and row["created_at"] for row in recent)
 
 
-async def test_rejects_bad_requests(client: AsyncClient, features: dict[str, float]) -> None:
+async def test_rejects_bad_requests(
+    client: AsyncClient, features: dict[str, float]
+) -> None:
     response = await client.post("/predict", json={**features, "latitude": 80})
     assert response.status_code == 422
     assert (await client.get("/stats?limit=101")).status_code == 422
