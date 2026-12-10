@@ -1,0 +1,47 @@
+name: CI
+
+on:
+  push:
+    branches: [main, dev, prod]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: requirements*.txt
+      - run: python -m pip install -r requirements-dev.txt
+      - run: ruff check .
+      - run: black --check .
+      - run: python -m pytest -q
+
+  docker:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: docker compose run --build --rm trainer
+      - run: docker compose up -d --wait api
+      - run: |
+          curl -fsS http://localhost:8000/health
+          curl -fsS -H 'Content-Type: application/json' --data @examples/prediction.json http://localhost:8000/predict
+          for i in {1..10}; do
+            if curl -fsS http://localhost:8000/stats | jq -e '.prediction_count == 1'; then
+              exit 0
+            fi
+            sleep 1
+          done
+          exit 1
+      - if: success()
+        run: docker compose run --rm trainer python -c "print(open('models/metrics.json').read())"
+      - if: always()
+        run: docker compose logs api
+      - if: always()
+        run: docker compose down -v
